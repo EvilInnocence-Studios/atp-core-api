@@ -64,7 +64,7 @@ export const create = <
         const [insertedObj] = await db
             .insert(insertData, "*")
             .into(table);
-        afterCreate(insertedObj);
+        await afterCreate(insertedObj);
         return afterLoad(insertedObj);
     } catch (e: any) {
         if (e.code === '23505') { // Assuming PostgreSQL unique violation error code
@@ -73,7 +73,7 @@ export const create = <
                 .from(table)
                 .where({ [nameField]: (newObj as any)[nameField] })
                 .first();
-            return afterLoad(existingRecord);
+            return existingRecord ? afterLoad(existingRecord) : undefined as any;
         } else {
             throw e;
         }
@@ -110,14 +110,14 @@ export const loadById = <T, R = T>(table:string, afterLoad:Func<T, R> = transfor
     .from(table)
     .where({ id })
     .first()
-    .then(afterLoad);
+    .then(r => r ? afterLoad(r) : undefined as any);
 
 export const loadBy = <T, R = T>(field:string, table:string, afterLoad:Func<T, R> = transform) => (value:any):Promise<R> => db
     .select("*")
     .from(table)
     .where({ [field]:value })
     .first()
-    .then(afterLoad);
+    .then(r => r ? afterLoad(r) : undefined as any);
 
 export const loadByInsensitive = <T, R = T>(field:string, table:string, afterLoad:Func<T, R> = transform) => (value:string):Promise<R> => {
     const stmt = db
@@ -127,7 +127,7 @@ export const loadByInsensitive = <T, R = T>(field:string, table:string, afterLoa
     console.log(stmt.toSQL());
     return stmt
         .first()
-        .then(afterLoad);
+        .then(r => r ? afterLoad(r) : undefined as any);
 }
 
 export const update = <
