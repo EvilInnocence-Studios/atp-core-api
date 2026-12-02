@@ -64,7 +64,7 @@ export const createOrder = async (createCart:PayPalCartGenerator, total: number)
                 {
                     amount: {
                         currencyCode: "USD",
-                        value: total.toString(),
+                        value: total.toFixed(2),
                     },
                 },
             ],
@@ -86,9 +86,10 @@ export const createOrder = async (createCart:PayPalCartGenerator, total: number)
     } catch (error) {
         console.log(error);
         if (error instanceof ApiError) {
-            // const { statusCode, headers } = error;
-            throw new Error(error.message);
+            const details = error.body ? ` - ${typeof error.body === "string" ? error.body : JSON.stringify(error.body)}` : "";
+            throw error500(`PayPal ordersCreate error (${error.statusCode}): ${error.message}${details}`);
         }
+        throw error;
     }
 };
 
@@ -110,9 +111,11 @@ export const captureOrder = async (transactionId: string) => {
             httpStatusCode: httpResponse.statusCode,
         };
     } catch (error) {
+        console.log(error);
         if (error instanceof ApiError) {
-            // const { statusCode, headers } = error;
-            throw error500(error.message);
+            const details = error.body ? ` - ${typeof error.body === "string" ? error.body : JSON.stringify(error.body)}` : "";
+            throw error500(`PayPal ordersCapture error (${error.statusCode}): ${error.message}${details}`);
         }
+        throw error;
     }
 };
